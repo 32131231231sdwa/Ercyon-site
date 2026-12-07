@@ -110,7 +110,7 @@ export function page(ctx, d) {
   if (d.category?.id === 'maps') return head(d.title, d.summary)
     + mapViewer(ctx.maps || [], d.url) + prose(d.html);
   return head(d.title, d.summary)
-    + (d.url === '/mechanics/calendar/' ? calendarCard(ctx.S, true) : '')
+    + (d.url === '/mechanics/calendar/' ? calendarCard(ctx.S, true, ctx.industrial) : '')
     + prose(d.html);
 }
 
@@ -247,14 +247,14 @@ export function country(ctx, d) {
   </div>
 </header>
 
-${countryNavigation()}
+${countryNavigation(ctx.industrial)}
 <section class="dossier-overview" data-country-panel="country-overview" aria-labelledby="country-overview">
 <h2 class="h-sec" id="country-overview">Обзор державы</h2>
 ${countryInfobox(f, d.title, rows)}
 
 <details class="country-history" open><summary>История и описание страны</summary>${prose(d.html)}</details>
 </section>
-${countrySections(f)}
+${countrySections(f, ctx.industrial)}
 
 ${linked.length ? `<section class="related">
   <h2 class="h-sec">${esc(L('countries.treaties_title', 'Договоры державы'))}</h2>

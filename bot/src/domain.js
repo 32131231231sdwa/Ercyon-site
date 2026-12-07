@@ -1,5 +1,10 @@
 export const YEAR_MS = 72 * 60 * 60 * 1000;
+export const QUARTER_MS = YEAR_MS / 4;
 export const SESSION_MS = 24 * 60 * 60 * 1000;
+export const SEASONS = {
+  xvii: { id: 1, label: 'XVII век', firstYear: 1601 },
+  xx: { id: 2, label: 'XX век', firstYear: 1901 },
+};
 
 export function readCalendar(row, now) {
   const scheduled = Boolean(row.running && row.anchor_ms !== null && row.anchor_ms > now);
@@ -7,6 +12,7 @@ export function readCalendar(row, now) {
     (row.running && row.anchor_ms !== null ? Math.max(0, now - row.anchor_ms) : 0));
   return {
     year: row.base_year + Math.floor(elapsed / YEAR_MS),
+    quarter: Math.floor(elapsed % YEAR_MS / QUARTER_MS) + 1,
     elapsed,
     remaining: YEAR_MS - elapsed % YEAR_MS,
     running: Boolean(row.running) && !scheduled,

@@ -4,8 +4,11 @@ import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createWorker } from '../src/worker.js';
 import { Store } from '../src/db.js';
-import { YEAR_MS, changeCalendar, readCalendar, rollD100 } from '../src/domain.js';
+import { QUARTER_MS, YEAR_MS, changeCalendar, readCalendar, rollD100 } from '../src/domain.js';
 import { calendarText } from '../src/ui.js';
+
+const initialSchema = fs.readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8');
+const seasonMigration = fs.readFileSync(new URL('../migrations/0002_twentieth_century.sql', import.meta.url), 'utf8');
 
 class Statement {
   constructor(db, sql, values = []) { this.db = db; this.query = sql; this.values = values; }
@@ -23,7 +26,8 @@ class Statement {
 class D1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    this.sqlite.exec(fs.readFileSync(new URL('../migrations/0001_initial.sql', import.meta.url), 'utf8'));
+    this.sqlite.exec(initialSchema);
+    this.sqlite.exec(seasonMigration);
   }
   prepare(sql) { return new Statement(this.sqlite, sql); }
   async batch(statements) {
@@ -74,12 +78,14 @@ function fixture({ admins = '7,8', response, random } = {}) {
   } });
   const get = (sql, ...values) => ({ ...db.sqlite.prepare(sql).get(...values) });
   const rows = (sql, ...values) => db.sqlite.prepare(sql).all(...values).map(row => ({ ...row }));
-  const fill = async (user = 1) => {
-    for (const value of ['/apply', 'Иван <&>', 'Страна ' + user, 'Союз хлебных городов, ищущий безопасный путь к морю.']) assert.equal((await post(message(value, user))).status, 200);
+  const fill = async (user = 1, season = 'xvii') => {
+    const command = season === 'xx' ? '/apply20' : '/apply';
+    const country = (season === 'xx' ? 'Держава XX века ' : 'Страна ') + user;
+    for (const value of [command, 'Иван <&>', country, 'Союз хлебных городов, ищущий безопасный путь к морю.']) assert.equal((await post(message(value, user))).status, 200);
     const session = JSON.parse(get('SELECT payload FROM sessions WHERE user_id = ?', user).payload);
     assert.equal(session.stage, 3);
     await post(callback('form:submit:' + session.nonce, user));
-    return get('SELECT * FROM applications WHERE user_id = ?', user);
+    return get('SELECT * FROM applications WHERE user_id = ? AND season = ?', user, season);
   };
   return { db, env, worker, sent, post, message, callback, get, rows, fill,
     advance: ms => { now += ms; }, time: () => now, randomCalls: () => randomCalls };
@@ -293,33 +299,86 @@ test('calendar starts paused, survives a new worker, and rejects player settings
   assert.ok(f.sent.at(-1).text.includes('1601'));
   assert.ok(f.sent.at(-1).text.includes('паузе'));
   await f.post(f.callback('cal:start', 1));
-  assert.equal(f.get('SELECT running FROM calendar').running, 0);
+  assert.equal(f.get('SELECT running FROM calendar WHERE id = 1').running, 0);
   await f.post(f.callback('cal:start', 7));
-  const anchor = f.get('SELECT anchor_ms FROM calendar').anchor_ms;
+  const anchor = f.get('SELECT anchor_ms FROM calendar WHERE id = 1').anchor_ms;
   f.advance(YEAR_MS + 600_000);
   await f.post(f.message('/calendar'));
   assert.ok(f.sent.at(-1).text.includes('1602'));
   await f.post(f.callback('cal:pause', 7));
-  const saved = f.get('SELECT * FROM calendar');
+  const saved = f.get('SELECT * FROM calendar WHERE id = 1');
   f.advance(YEAR_MS * 10);
   const restart = createWorker({ now: f.time });
   const health = await restart.fetch(new Request('https://example.test/health'), f.env);
   assert.equal(health.status, 200);
   assert.equal(readCalendar(saved, f.time()).year, 1602);
   await f.post(f.callback('cal:start', 7));
-  assert.notEqual(f.get('SELECT anchor_ms FROM calendar').anchor_ms, anchor);
-  assert.equal(readCalendar(f.get('SELECT * FROM calendar'), f.time()).year, 1602);
+  assert.notEqual(f.get('SELECT anchor_ms FROM calendar WHERE id = 1').anchor_ms, anchor);
+  assert.equal(readCalendar(f.get('SELECT * FROM calendar WHERE id = 1'), f.time()).year, 1602);
 });
 
 test('setting a year validates input, resets its progress, and leaves the calendar paused', async () => {
   const f = fixture();
   await f.post(f.callback('cal:year'));
   await f.post(f.message('0', 7));
-  assert.equal(f.get('SELECT base_year FROM calendar').base_year, 1601);
+  assert.equal(f.get('SELECT base_year FROM calendar WHERE id = 1').base_year, 1601);
   assert.equal(f.get('SELECT kind FROM sessions WHERE user_id = 7').kind, 'calendar_year');
   await f.post(f.message('1700', 7));
-  assert.equal(f.get('SELECT base_year FROM calendar').base_year, 1700);
-  assert.equal(f.get('SELECT running FROM calendar').running, 0);
+  assert.equal(f.get('SELECT base_year FROM calendar WHERE id = 1').base_year, 1700);
+  assert.equal(f.get('SELECT running FROM calendar WHERE id = 1').running, 0);
+});
+
+test('the migration keeps the running calendar and existing reviews', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(initialSchema);
+  db.exec("UPDATE calendar SET running = 1, anchor_ms = 500, accumulated_ms = 200, version = 3, last_update_id = 8 WHERE id = 1");
+  db.exec("INSERT INTO applications(id, user_id, chat_id, display_name, player_name, country_name, description, submitted_update_id, created_at) VALUES ('a', 1, 1, 'Игрок', 'Имя', 'Страна', 'Описание', 2, 100)");
+  const previous = db.prepare('SELECT * FROM calendar WHERE id = 1').get();
+  db.exec(seasonMigration);
+  assert.deepEqual(db.prepare('SELECT * FROM calendar WHERE id = 1').get(), previous);
+  assert.deepEqual({ ...db.prepare('SELECT base_year, running, anchor_ms FROM calendar WHERE id = 2').get() },
+    { base_year: 1901, running: 0, anchor_ms: null });
+  assert.equal(db.prepare("SELECT season FROM applications WHERE id = 'a'").get().season, 'xvii');
+  db.close();
+});
+
+test('XX century commands keep independent applications and status for the same player', async () => {
+  const f = fixture(), legacy = await f.fill(), industrial = await f.fill(1, 'xx');
+  assert.notEqual(legacy.id, industrial.id);
+  await f.post(f.message('/status'));
+  assert.match(f.sent.at(-1).text, /Страна 1.*XVII век/);
+  await f.post(f.message('/status20'));
+  assert.match(f.sent.at(-1).text, /Держава XX века 1.*XX век/);
+  await f.post(f.callback('app:accept:' + industrial.id));
+  assert.equal(f.get('SELECT status FROM applications WHERE id = ?', legacy.id).status, 'pending');
+  assert.equal(f.get('SELECT status FROM applications WHERE id = ?', industrial.id).status, 'accepted');
+});
+
+test('XX century calendar advances at 18 hours, pauses and resets independently', async () => {
+  const f = fixture();
+  const request = () => f.worker.fetch(new Request('https://example.test/calendar20'), f.env).then(r => r.json());
+  const previous = f.get('SELECT * FROM calendar WHERE id = 1');
+  const waiting = await request();
+  assert.equal(waiting.year, 1901);
+  assert.equal(waiting.quarter, 1);
+  assert.equal(waiting.state, 'paused');
+  assert.equal(f.sent.length, 0);
+  await f.post(f.callback('cal:start:xx'));
+  f.advance(QUARTER_MS - 1);
+  assert.equal((await request()).quarter, 1);
+  f.advance(1);
+  assert.equal((await request()).quarter, 2);
+  await f.post(f.message('/calendar20@ercyon_test_bot', 1, { id: -100, type: 'supergroup' }, { message_thread_id: 17 }));
+  assert.equal(f.sent.at(-1).message_thread_id, 17);
+  assert.match(f.sent.at(-1).text, /Квартал: <b>II<\/b>/);
+  await f.post(f.callback('cal:pause:xx'));
+  f.advance(YEAR_MS);
+  assert.equal((await request()).quarter, 2);
+  await f.post(f.callback('cal:year:xx'));
+  await f.post(f.message('1920', 7));
+  assert.equal((await request()).year, 1920);
+  assert.equal((await request()).quarter, 1);
+  assert.deepEqual(f.get('SELECT * FROM calendar WHERE id = 1'), previous);
 });
 
 test('temporary Telegram errors leave a durable message for a scheduled retry', async () => {

@@ -19,18 +19,20 @@ import yaml from './vendor/js-yaml.mjs';
 import { renderPage } from './templates/layout.mjs';
 import * as views from './templates/views.mjs';
 import { iconsPage } from './templates/icons-page.mjs';
-import { COUNTRY_SECTIONS } from './lib/country-data.mjs';
+import { COUNTRY_SECTIONS, INDUSTRIAL_COMMANDER_LEVELS, INDUSTRIAL_COMMANDER_POINTS, INDUSTRIAL_UNIT_TYPES, UNIT_TYPES } from './lib/country-data.mjs';
 import { plainText, documentSearchText } from './lib/search-data.mjs';
 import { libraryPage } from './templates/companion.mjs';
 import { repairPageLinks } from './lib/page-links.mjs';
 
 const ROOT = path.dirname(url.fileURLToPath(import.meta.url));
-const CONTENT = path.join(ROOT, 'content');
+const ERA = process.env.ERCYON_ERA === 'xx' ? 'xx' : '';
+const CONTENT = path.join(ROOT, 'content', ERA);
 const STATIC = path.join(ROOT, 'static');
-const DIST = path.join(ROOT, 'dist');
+const DIST = path.join(ROOT, 'dist', ERA);
 // База для GitHub Pages: сайт живёт в подпапке /Ercyon-site/.
 // Задаётся переменной BASE_PATH при сборке (workflow). Локально пусто → корень.
-const BASE = (process.env.BASE_PATH || '').replace(/\/+$/, '');
+export const BASE = (process.env.BASE_PATH || '').replace(/\/+$/, '') + (ERA ? `/${ERA}` : '');
+const hasIndustrialEdition = fs.existsSync(path.join(ROOT, 'content', 'xx', 'settings.yml'));
 
 const log = (...a) => console.log(...a);
 
@@ -463,7 +465,8 @@ function build() {
       p && countries.some(c => c.slug === p.country) && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100)
       .map(p => ({ x:p.x, y:p.y, url:countries.find(c=>c.slug===p.country).url, title:countries.find(c=>c.slug===p.country).title })),
   }));
-  const ctx = { S, menu, categoryMenus, docs, countries, treaties, wars, news, maps, buildTime: BUILD_TIME, L };
+  const ctx = { S, menu, categoryMenus, docs, countries, treaties, wars, news, maps,
+    buildTime: BUILD_TIME, L, industrial: ERA === 'xx', hasIndustrialEdition };
   const write = (urlPath, html) => {
     const out = urlPath === '/'
       ? path.join(DIST, 'index.html')
@@ -524,7 +527,7 @@ function build() {
       .map(d => ({
         u: d.url, t: d.title, c: d.category?.title || '', s: d.summary || '',
         h: (d.toc || []).map(x => x.text).join(' \u00b7 '),   // заголовки внутри страницы
-        x: documentSearchText(d),
+        x: documentSearchText(d, ctx.industrial),
         k: d.kind,
         category: d.category?.id || '', updated: new Date(d.updated).toISOString(),
       })),
@@ -542,7 +545,8 @@ function build() {
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
     + urls.map(u => `  <url><loc>${base}${u}</loc></url>`).join('\n') + `\n</urlset>\n`, 'utf8');
   fs.writeFileSync(path.join(DIST, 'robots.txt'),
-    `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`, 'utf8');
+    `User-agent: *\nAllow: /\nSitemap: ${base}/sitemap.xml\n`
+      + (!ERA && hasIndustrialEdition ? `Sitemap: ${base}/xx/sitemap.xml\n` : ''), 'utf8');
 
   const rssItems = news.slice(0, 20).map(n =>
     `  <item><title>${esc(n.title)}</title><link>${base}${n.url}</link>`
@@ -580,11 +584,15 @@ function build() {
     const src = path.join(ROOT, dir);
     if (fs.existsSync(src)) copyDir(src, path.join(DIST, dir));
   }
+  const adminConfig = path.join(DIST, 'admin', 'config.yml');
+  if (ERA && fs.existsSync(adminConfig)) {
+    fs.writeFileSync(adminConfig, industrialAdminConfig(fs.readFileSync(adminConfig, 'utf8')), 'utf8');
+  }
   // шпаргалка со значками — рисуется из того же спрайта, что и сайт
   fs.mkdirSync(path.join(DIST, 'admin'), { recursive: true });
   fs.writeFileSync(path.join(DIST, 'admin', 'icons.html'), iconsPage(S.site_title), 'utf8');
   // сырой контент кладём рядом — пригодится для предпросмотра и резервной копии
-  copyDir(CONTENT, path.join(DIST, 'content'));
+  copyDir(CONTENT, path.join(DIST, 'content'), ERA ? '' : 'xx');
 
   // Один список опубликованных адресов для истории, избранного и офлайн-копий.
   for (const file of ['sw.js', 'js/storage.js']) {
@@ -650,7 +658,32 @@ function build() {
   const pages = urls.length + 1;
   log(`\n  ✔ Собрано за ${Date.now() - t0} мс`);
   log(`    страниц: ${pages}   стран: ${countries.length}   новостей: ${news.length}   договоров: ${treaties.length}`);
-  log(`    результат: dist/\n`);
+  log(`    результат: dist/${ERA ? ERA + '/' : ''}\n`);
+}
+
+function industrialAdminConfig(source) {
+  const config = yaml.load(source);
+  const prefix = location => location.replace(/^content\//, 'content/xx/');
+  for (const collection of config.collections) {
+    if (collection.folder) collection.folder = prefix(collection.folder);
+    for (const file of collection.files || []) file.file = prefix(file.file);
+  }
+  const countries = config.collections.find(c => c.name === 'countries');
+  const field = (parent, name) => parent.fields.find(f => f.name === name);
+  const commanders = field(countries, 'commanders');
+  commanders.label = 'Командующие';
+  commanders.label_singular = 'командующего';
+  commanders.hint = `Игровой навык равен уровню × ${INDUSTRIAL_COMMANDER_POINTS}.`;
+  field(commanders, 'image_alt').hint = 'Если текст пуст, используется имя командующего.';
+  field(commanders, 'level').options = INDUSTRIAL_COMMANDER_LEVELS.map((rank, level) => ({
+    label: `${level} — ${rank} (навык ${level * INDUSTRIAL_COMMANDER_POINTS})`, value: level,
+  }));
+  field(field(field(countries, 'army'), 'units'), 'type').options = [
+    { label: 'Не указано', value: '' },
+    ...INDUSTRIAL_UNIT_TYPES.map(type => ({ label: UNIT_TYPES[type], value: type })),
+  ];
+  field(field(countries, 'equipment'), 'category').hint = 'Например связь, транспорт, оснащение, суда.';
+  return yaml.dump(config, { lineWidth: -1 });
 }
 
 /** Ищет ссылки на несуществующие страницы и печатает их в лог сборки. */
@@ -902,13 +935,14 @@ function applyBasePath(dist, base) {
       fs.writeFileSync(f, m, 'utf8'); n++;
     }
   }
-  log(`  → база /Ercyon-site применена к ${n} файлам`);
+  log(`  → база ${base} применена к ${n} файлам`);
 }
 
-function copyDir(src, dst) {
+function copyDir(src, dst, exclude = '') {
   if (!fs.existsSync(src)) return;
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
+    if (e.name === exclude) continue;
     const s = path.join(src, e.name), d = path.join(dst, e.name);
     if (e.isDirectory()) copyDir(s, d);
     else fs.copyFileSync(s, d);
@@ -948,6 +982,11 @@ async function serve(port = 4321) {
 if (process.argv[1] && path.resolve(process.argv[1]) === url.fileURLToPath(import.meta.url)) {
   try {
     build();
+    if (!ERA && hasIndustrialEdition) {
+      execFileSync(process.execPath, [url.fileURLToPath(import.meta.url)], {
+        cwd: ROOT, env: { ...process.env, ERCYON_ERA: 'xx' }, stdio: 'inherit',
+      });
+    }
     if (process.argv.includes('--serve')) await serve();
   } catch (e) {
     console.error('\n  ✖ Сборка не удалась:\n');

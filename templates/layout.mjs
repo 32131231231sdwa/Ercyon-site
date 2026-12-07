@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
-import { esc, humanDate } from '../build.mjs';
+import { BASE, esc, humanDate } from '../build.mjs';
 import { mobileDock, readerTools, searchFilters } from './companion.mjs';
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
@@ -47,7 +47,6 @@ const VINE = '<svg viewBox="0 0 60 300" preserveAspectRatio="none"><use href="#d
 export const icon = (id, cls = 'ico') =>
   `<svg class="${cls}" aria-hidden="true"><use href="#${id}"/></svg>`;
 
-const BASE = (process.env.BASE_PATH || '').replace(/\/+$/, '');
 
 /* Состояние сезона → класс, который красит точку. Одна таблица на весь сайт:
    ею пользуются и боковое меню, и панель сезона на главной. */
@@ -144,7 +143,7 @@ export function renderPage(ctx, doc) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-${(isHome || doc.url === '/mechanics/calendar/') && S.season?.calendar_url ? `<meta name="ercyon-calendar" content="${esc(S.season.calendar_url)}">` : ''}
+${(isHome || doc.url === '/mechanics/calendar/') && S.season?.calendar_url ? `<meta name="ercyon-calendar" content="${esc(S.season.calendar_url)}" data-command="${esc(S.season.calendar_command || '/calendar')}">` : ''}
 <meta name="theme-color" content="#14352A">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">

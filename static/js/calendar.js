@@ -1,6 +1,7 @@
 /* Общий источник времени для сайта и Telegram. Часы считаются от ответа сервера. */
 (() => {
-  const endpoint = document.querySelector('meta[name="ercyon-calendar"]')?.content;
+  const calendar = document.querySelector('meta[name="ercyon-calendar"]');
+  const endpoint = calendar?.content;
   if (!endpoint) return;
   let snapshot = null, observedAt = 0, inFlight = false;
   const date = value => new Intl.DateTimeFormat('ru-RU', {
@@ -31,6 +32,16 @@
       el.textContent = scheduled ? 'До старта: ' + duration(starts - now) + ' · ' + date(starts)
         : running ? 'До ' + (year + 1) + ' года: ' + duration(next - now) : 'Отсчёт игровых сроков остановлен.';
     });
+    if (Number.isInteger(snapshot.quarter) && snapshot.quarter >= 1 && snapshot.quarter <= 4) {
+      const quarterMs = snapshot.year_ms / 4;
+      const remaining = running ? next - now : snapshot.remaining_ms;
+      const quarter = Math.min(4, Math.max(1, Math.floor((snapshot.year_ms - remaining) / quarterMs) + 1));
+      const untilQuarter = remaining - (4 - quarter) * quarterMs;
+      document.querySelectorAll('[data-calendar-quarter]').forEach(el => {
+        el.textContent = ['I', 'II', 'III', 'IV'][quarter - 1] + ' квартал' +
+          (running ? ' · до следующего ' + duration(untilQuarter) : '');
+      });
+    }
   }
   async function refresh() {
     if (inFlight || document.hidden) return;
@@ -42,14 +53,16 @@
       if (!Number.isSafeInteger(data.year) || data.year < 1 || !['paused','scheduled','running'].includes(data.state)
         || !Number.isSafeInteger(data.year_ms) || data.year_ms < 60000 || !Number.isFinite(Date.parse(data.as_of))
         || (data.state !== 'paused' && !Number.isFinite(Date.parse(data.next_year_at)))
-        || (data.state === 'scheduled' && !Number.isFinite(Date.parse(data.starts_at)))) throw new Error('Invalid calendar');
+        || (data.state === 'scheduled' && !Number.isFinite(Date.parse(data.starts_at)))
+        || (data.quarter !== undefined && (!Number.isFinite(data.remaining_ms) || data.remaining_ms < 0 ||
+          data.remaining_ms > data.year_ms))) throw new Error('Invalid calendar');
       snapshot = data; observedAt = performance.now(); render();
       document.querySelectorAll('[data-calendar-freshness]').forEach(el => {
         el.textContent = 'Сверено с общим календарём: ' + date(data.as_of) + '. Год длится ' + data.year_ms / 3600000 + ' часов.';
       });
     } catch {
       snapshot = null;
-      document.querySelectorAll('[data-calendar-countdown]').forEach(el => { el.textContent = 'Текущее состояние проверьте командой /calendar в боте.'; });
+      document.querySelectorAll('[data-calendar-countdown]').forEach(el => { el.textContent = 'Текущее состояние проверьте командой ' + (calendar.dataset.command || '/calendar') + ' в боте.'; });
       document.querySelectorAll('[data-calendar-freshness]').forEach(el => { el.textContent = 'Связь с общим календарём недоступна. Показанные год и состояние — последние известные данные.'; });
     } finally { inFlight = false; }
   }

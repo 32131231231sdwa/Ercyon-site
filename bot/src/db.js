@@ -29,14 +29,18 @@ export class Store {
     userId, kind, JSON.stringify(data), now);
   }
   clearSession(userId) { return this.sql('DELETE FROM sessions WHERE user_id = ?', userId); }
-  calendar() { return this.sql('SELECT * FROM calendar WHERE id = 1').first(); }
+  calendar(id = 1) { return this.sql('SELECT * FROM calendar WHERE id = ?', id).first(); }
   async admins() {
     const { results } = await this.sql('SELECT user_id FROM admins ORDER BY created_at').all();
     return results.map(row => row.user_id);
   }
   application(id) { return this.sql('SELECT * FROM applications WHERE id = ?', id).first(); }
-  pending(userId) { return this.sql("SELECT * FROM applications WHERE user_id = ? AND status = 'pending'", userId).first(); }
-  latest(userId) { return this.sql('SELECT * FROM applications WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', userId).first(); }
+  pending(userId, season = 'xvii') {
+    return this.sql("SELECT * FROM applications WHERE user_id = ? AND season = ? AND status = 'pending'", userId, season).first();
+  }
+  latest(userId, season = 'xvii') {
+    return this.sql('SELECT * FROM applications WHERE user_id = ? AND season = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', userId, season).first();
+  }
   roll(updateId) { return this.sql('SELECT * FROM rolls WHERE update_id = ?', updateId).first(); }
 
   async counts() {

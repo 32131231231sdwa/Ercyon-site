@@ -1,0 +1,52 @@
+site_title: ЭРЦИОН · XX ВЕК
+site_subtitle: Ролевая игра государств
+motto: Мир на пороге индустриального века
+description: «Эрцион» с 1901 года. Экономика, политика, дипломатия и развитие в вымышленном XX веке.
+telegram_url: https://t.me/Ercyon
+telegram_label: Чат Эрциона
+site_url: https://32131231231sdwa.github.io/Ercyon-site/xx
+season:
+  number: 2
+  title: Эрцион в XX веке
+  about: 'Вольные Пределы в эпоху железных дорог, первых электростанций и массовой печати.'
+  year: 1901 год
+  mode: Подготовка к старту
+  state: pauza
+  state_label: Пауза
+  note: Дату старта объявит ведущий. Начальные условия стран и правила уже доступны.
+  calendar_url: https://ercyon-bot.ercyon-telegram-bot.workers.dev/calendar20
+  calendar_command: /calendar20
+categories:
+  - id: season
+    title: Сезон
+    icon: tower
+    intro: Эпоха, старт, реестр заявок и порядок ведения хода.
+  - id: rules
+    title: Правила
+    icon: scroll
+    intro: Общие правила сообщества и ролевой игры.
+  - id: mechanics
+    title: Механики
+    icon: scales
+    intro: Квартальные ходы, бюджет, промышленность, политика, исследования и конфликты.
+  - id: countries
+    title: Государства
+    icon: banner
+    intro: Анкета, стартовые условия стран и международные соглашения.
+  - id: maps
+    title: Картография
+    icon: map
+    intro: Исходная карта Предела, хозяйственные районы и транспорт.
+  - id: news
+    title: Новости
+    icon: quill
+    intro: События эпохи и публикации игроков.
+  - id: lore
+    title: Мир
+    icon: book
+    intro: Хроника вымышленных кампаний и соглашений.
+  - id: archive
+    title: Итоги
+    icon: leaf
+    intro: Завершение сезона, итоги и номинации.
+footer_note: 'Эрцион — некоммерческий ролевой проект. Государства и события игрового мира вымышлены.'

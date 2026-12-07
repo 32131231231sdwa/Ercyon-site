@@ -1,7 +1,8 @@
-import { esc, readCalendar, YEAR_MS } from './domain.js';
+import { esc, QUARTER_MS, readCalendar, SEASONS, YEAR_MS } from './domain.js';
 
 export const BUTTONS = {
   rules: '📚 Правила и сайт', apply: '📝 Подать анкету', calendar: '🗓 Календарь',
+  apply20: '📝 Анкета XX века', calendar20: '🗓 Календарь XX века',
   roll: '🎲 Кубик d100', admin: '⚙️ Админ-панель', cancel: '❌ Отмена',
 };
 export const STATUS = { pending: 'На рассмотрении', accepted: 'Принята', rejected: 'Отклонена' };
@@ -11,6 +12,7 @@ const shorten = (text, count = 55) => Array.from(text).slice(0, count).join('');
 export const keyboard = admin => ({ keyboard: [
   [{ text: BUTTONS.rules }, { text: BUTTONS.apply }],
   [{ text: BUTTONS.calendar }, { text: BUTTONS.roll }],
+  [{ text: BUTTONS.apply20 }, { text: BUTTONS.calendar20 }],
   ...(admin ? [[{ text: BUTTONS.admin }]] : []),
 ], resize_keyboard: true, is_persistent: true });
 export const cancelKeyboard = { keyboard: [[{ text: BUTTONS.cancel }]], resize_keyboard: true };
@@ -37,6 +39,7 @@ export function edit(callback, text, markup) {
 export function rules(base) {
   return inline([
     [{ text: 'Продолжение 1601 года', url: base + '/season/launch/' }, { text: 'Реестр заявок', url: base + '/season/registry/' }],
+    [{ text: 'Сезон XX века', url: base + '/xx/' }, { text: 'Механики XX века', url: base + '/xx/mechanics/' }],
     [{ text: 'Правила', url: base + '/rules/' }, { text: 'Механики', url: base + '/mechanics/' }],
     [{ text: 'Карта', url: base + '/maps/political/' }, { text: 'Государства', url: base + '/countries/' }],
     [{ text: 'Открыть сайт', url: base + '/' }],
@@ -51,6 +54,7 @@ export const backToAdmin = inline([[button('← Админ-панель', 'adm:h
 export function applicationText(app, review = false) {
   const userId = app.user_id;
   return `<b>${review ? 'Анкета №' + esc(app.id.slice(0, 8)) : 'Проверьте анкету'}</b>\n\n` +
+    `<b>Сезон:</b> ${SEASONS[app.season || 'xvii'].label}\n` +
     `<b>Имя:</b> ${esc(app.player_name)}\n<b>Страна:</b> ${esc(app.country_name)}\n` +
     `<b>Описание:</b>\n${esc(app.description)}` +
     (review ? `\n\n<b>Игрок:</b> <a href="tg://user?id=${userId}">${esc(app.display_name)}</a>` +
@@ -68,7 +72,7 @@ export function adminPanel(counts) {
     markup: inline([
       [button('📥 Новые анкеты · ' + counts.pending, 'adm:list:pending:0')],
       [button('✅ Принятые', 'adm:list:accepted:0'), button('❌ Отклонённые', 'adm:list:rejected:0')],
-      [button('🗓 Настроить календарь', 'cal:home')],
+      [button('🗓 Календарь XVII века', 'cal:home:xvii'), button('🗓 Календарь XX века', 'cal:home:xx')],
     ]),
   };
 }
@@ -80,7 +84,7 @@ export function queuePanel(rows, status, offset) {
   return {
     text: `<b>Анкеты: ${STATUS[status].toLowerCase()}</b>\n\n` + (visible.length ? 'Выберите заявку.' : 'В этой очереди пока нет заявок.'),
     markup: inline([
-      ...visible.map(app => [button(shorten(app.country_name + ' · ' + app.player_name), 'app:view:' + app.id)]),
+      ...visible.map(app => [button(shorten((app.season === 'xx' ? 'XX · ' : 'XVII · ') + app.country_name + ' · ' + app.player_name), 'app:view:' + app.id)]),
       ...(navigation.length ? [navigation] : []), [button('← Админ-панель', 'adm:home')],
     ]),
   };
@@ -91,19 +95,23 @@ function duration(ms) {
   const days = Math.floor(total / 1440), hours = Math.floor(total % 1440 / 60), minutes = total % 60;
   return [days && days + ' дн.', hours && hours + ' ч.', (minutes || (!days && !hours)) && minutes + ' мин.'].filter(Boolean).join(' ');
 }
-export function calendarText(row, now) {
+export function calendarText(row, now, season = 'xvii') {
   const current = readCalendar(row, now);
-  return `<b>Игровой календарь</b>\n\nГод: <b>${current.year}</b>\n` +
+  const quarter = ['I', 'II', 'III', 'IV'][current.quarter - 1];
+  return `<b>Игровой календарь · ${SEASONS[season].label}</b>\n\nГод: <b>${current.year}</b>\n` +
+    (season === 'xx' ? `Квартал: <b>${quarter}</b>\n` : '') +
     (current.scheduled ? `Старт: <b>${new Intl.DateTimeFormat('ru-RU', {
       timeZone: 'Europe/Moscow', dateStyle: 'long', timeStyle: 'short',
     }).format(new Date(row.anchor_ms))} МСК</b>.\nДо старта: <b>${duration(row.anchor_ms - now)}</b>.`
       : current.running ? `До ${current.year + 1} года: <b>${duration(current.remaining)}</b>.` : 'Отсчёт на паузе.') +
-    `\n\n${YEAR_MS / (24 * 60 * 60 * 1000)} реальных суток = 1 игровой год.`;
+    (season === 'xx' && current.running ? `\nДо границы квартала: <b>${duration(QUARTER_MS - current.elapsed % QUARTER_MS)}</b>.` : '') +
+    `\n\n${YEAR_MS / (24 * 60 * 60 * 1000)} реальных суток = 1 игровой год.` +
+    (season === 'xx' ? ` ${QUARTER_MS / (60 * 60 * 1000)} часов = 1 квартал.` : '');
 }
-export function calendarPanel(row, now) {
-  return { text: calendarText(row, now), markup: inline([
-    [button(row.running ? '⏸ Пауза' : '▶️ Запустить / продолжить', row.running ? 'cal:pause' : 'cal:start')],
-    [button('📝 Установить игровой год', 'cal:year')],
+export function calendarPanel(row, now, season = 'xvii') {
+  return { text: calendarText(row, now, season), markup: inline([
+    [button(row.running ? '⏸ Пауза' : '▶️ Запустить / продолжить', `cal:${row.running ? 'pause' : 'start'}:${season}`)],
+    [button('📝 Установить игровой год', 'cal:year:' + season)],
     [button('← Админ-панель', 'adm:home')],
   ]) };
 }

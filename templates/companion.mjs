@@ -45,8 +45,8 @@ export function dashboard(ctx, doc) {
     ${s.deadline ? `<p class="turn-deadline">Ход сдаётся до: <strong>${esc(s.deadline)}</strong></p>` : ''}
     ${s.note ? `<p>${esc(s.note)}</p>` : ''}
   </div></section>` : ''}
-  ${docs.some(d => d.url === '/season/launch/') ? `<nav class="season-links" aria-label="Продолжение сезона"><a href="/season/launch/">Запуск 1601 года</a><a href="/season/registry/">Заявки и страны</a><a href="/season/play/">Как сделать ход</a></nav><p class="season-counts">Готовых владений: ${countries.filter(c => !['pending','fallen'].includes(c.front.status)).length} · Заявок на рассмотрении: ${countries.filter(c => c.front.status === 'pending').length}</p>` : ''}
-  ${calendarCard(S)}
+  ${docs.some(d => d.url === '/season/launch/') ? `<nav class="season-links" aria-label="Сезоны и порядок игры"><a href="/season/launch/">${ctx.industrial ? 'Старт с 1901 года' : 'Запуск 1601 года'}</a><a href="/season/registry/">Заявки и страны</a><a href="/season/play/">Как сделать ход</a>${ctx.hasIndustrialEdition ? ctx.industrial ? '<a href="../">Сезон XVII века</a>' : '<a href="xx/">Сезон XX века</a>' : ''}</nav><p class="season-counts">Готовых владений: ${countries.filter(c => !['pending','fallen'].includes(c.front.status)).length} · Заявок на рассмотрении: ${countries.filter(c => c.front.status === 'pending').length}</p>` : ''}
+  ${calendarCard(S, false, ctx.industrial)}
   <section class="player-home" data-enhance hidden aria-label="Мой справочник">
     ${countries.length ? `<div class="player-card"><div class="section-label">Моя страна</div><label class="sr-only" for="myCountrySelect">Выберите свою страну</label><select id="myCountrySelect"><option value="">Выберите державу</option>${countries.map(c=>`<option value="${esc(c.url)}">${esc(c.title)}</option>`).join('')}</select><a class="btn btn--gold" id="myCountryLink" href="/countries/">Открыть досье</a></div>` : ''}
     <a class="continue-card" id="continueReading" href="/countries/" hidden><span class="section-label">Продолжить чтение</span><strong></strong><span class="continue-detail"></span><span aria-hidden="true">Продолжить →</span></a>

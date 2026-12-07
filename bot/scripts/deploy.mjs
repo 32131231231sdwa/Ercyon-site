@@ -74,6 +74,8 @@ async function main() {
     { command: 'start', description: 'Открыть меню' }, { command: 'rules', description: 'Правила и сайт' },
     { command: 'apply', description: 'Подать анкету' }, { command: 'status', description: 'Статус моей анкеты' },
     { command: 'calendar', description: 'Игровой календарь' }, { command: 'roll', description: 'Бросить d100' },
+    { command: 'calendar20', description: 'Календарь XX века' }, { command: 'apply20', description: 'Анкета XX века' },
+    { command: 'status20', description: 'Статус анкеты XX века' },
     { command: 'cancel', description: 'Отменить заполнение' },
   ] });
   await api('setWebhook', { url: workerUrl + '/webhook', secret_token: values.WEBHOOK_SECRET,
@@ -90,7 +92,7 @@ async function main() {
     '# Подключение администратора\n\n[Открыть @' + identity.username + '](' + adminLink + ')\n\n' +
     (values.ADMIN_IDS ? 'Нажмите Start в Telegram. Доступ имеют указанные в ADMIN_IDS пользователи.\n' :
       'Нажмите Start в Telegram. Эта ссылка подключает первого администратора и срабатывает один раз. Передайте её только куратору.\n') +
-    '\nЗатем откройте «Админ-панель» → «Настроить календарь». Год 1601 установлен; отсчёт на паузе.\n');
+    '\nКалендарями XVII и XX веков можно управлять из админ-панели. При чистой установке отсчёт обеих эпох на паузе.\n');
   console.log('Бот размещён: ' + workerUrl);
   console.log('Ссылка администратора сохранена локально: bot/.wrangler/ADMIN-START.md');
 }

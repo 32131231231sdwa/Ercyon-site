@@ -132,6 +132,11 @@ collections:
                 widget: string
                 required: false
                 hint: Публичный адрес /calendar у бота. Сайт показывает год и состояние из этого источника.
+              - name: calendar_command
+                label: Команда календаря в Telegram
+                widget: string
+                required: false
+                hint: По умолчанию /calendar. Для XX века /calendar20.
             required: false
           - name: categories
             label: Разделы меню

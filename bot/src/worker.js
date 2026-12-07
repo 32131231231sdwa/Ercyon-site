@@ -1,5 +1,5 @@
 import { Store } from './db.js';
-import { parseAdmins, readCalendar, sameSecret, YEAR_MS } from './domain.js';
+import { parseAdmins, readCalendar, sameSecret, SEASONS, YEAR_MS } from './domain.js';
 import { buildPlan } from './flow.js';
 import { telegramClient } from './telegram.js';
 
@@ -26,15 +26,17 @@ export function createWorker(options = {}) {
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/health')) {
         return Response.json({ service: 'Ercyon Telegram bot', configured: Boolean(env.DB && env.BOT_TOKEN && env.WEBHOOK_SECRET) });
       }
-      if (request.method === 'GET' && url.pathname === '/calendar') {
+      if (request.method === 'GET' && ['/calendar', '/calendar20'].includes(url.pathname)) {
+        const industrial = url.pathname === '/calendar20';
         const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
         if (!env.DB) return Response.json({ error: 'Calendar unavailable' }, { status: 503, headers });
         try {
-          const row = await new Store(env.DB).calendar(), now = clock();
+          const row = await new Store(env.DB).calendar(industrial ? SEASONS.xx.id : SEASONS.xvii.id), now = clock();
           if (!row) return Response.json({ error: 'Calendar unavailable' }, { status: 503, headers });
           const current = readCalendar(row, now);
           return Response.json({
             year: current.year, state: current.scheduled ? 'scheduled' : current.running ? 'running' : 'paused',
+            ...(industrial ? { quarter: current.quarter } : {}),
             year_ms: YEAR_MS, remaining_ms: current.remaining, as_of: new Date(now).toISOString(),
             starts_at: current.scheduled ? new Date(row.anchor_ms).toISOString() : null,
             next_year_at: row.running ? new Date((current.scheduled ? row.anchor_ms : now) + current.remaining).toISOString() : null,

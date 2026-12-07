@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { documentSearchText } from '../lib/search-data.mjs';
+import yaml from '../vendor/js-yaml.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 const base = (process.env.BASE_PATH || '').replace(/\/$/, '');
@@ -55,4 +56,25 @@ test('поисковый индекс хранит конец длинной т�
   const text = documentSearchText({ kind: 'page', front: {},
     html: '<p>' + 'Описание механики. '.repeat(300) + '</p><p>Завершающее правило</p>' });
   assert.ok(text.includes('Завершающее правило'));
+});
+
+test('XX век использует собственные календарь, поиск и коллекции редактора', () => {
+  const main = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const modern = fs.readFileSync(path.join(dist, 'xx/index.html'), 'utf8');
+  assert.match(main, /href="xx\/">Сезон XX века/);
+  assert.match(main, /workers\.dev\/calendar" data-command="\/calendar"/);
+  assert.match(modern, /workers\.dev\/calendar20" data-command="\/calendar20"/);
+  assert.match(modern, /data-calendar-quarter>I квартал/);
+  assert.ok(modern.includes(`href="${base}/xx/season/play/"`));
+  assert.ok(modern.includes(`window.__BASE__ = "${base}/xx"`));
+  const modernIndex = JSON.parse(fs.readFileSync(path.join(dist, 'xx/search-index.json'), 'utf8'));
+  const legacyIndex = JSON.parse(fs.readFileSync(path.join(dist, 'search-index.json'), 'utf8'));
+  assert.match(modernIndex.find(d => d.u === '/mechanics/research/').s, /XX века/);
+  assert.match(legacyIndex.find(d => d.u === '/mechanics/research/').s, /1601/);
+  assert.match(modernIndex.find(d => d.u === '/countries/verden/').x, /Земские сапёры/);
+  const cms = yaml.load(fs.readFileSync(path.join(dist, 'xx/admin/config.yml'), 'utf8'));
+  const collection = cms.collections.find(c => c.name === 'countries');
+  assert.equal(collection.folder, 'content/xx/countries');
+  const level = collection.fields.find(f => f.name === 'commanders').fields.find(f => f.name === 'level');
+  assert.match(level.options[3].label, /навык 12/);
 });
