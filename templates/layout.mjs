@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
 import { BASE, esc, humanDate } from '../build.mjs';
+import { newspaperHeader } from './newspaper.mjs';
 import { mobileDock, readerTools, searchFilters } from './companion.mjs';
 
 const HERE = path.dirname(url.fileURLToPath(import.meta.url));
@@ -60,7 +61,7 @@ function navHtml(menu, current, L) {
     const active = cat.items.some(i => i.url === current) || current === cat.url;
     /* Раздел из одной страницы, которая и есть его лицо («Правила»), рисуем
        обычной ссылкой: раскрывать в нём нечего, а лишняя стрелка только путает. */
-    if (cat.hasOwnHome && cat.items.length === 1) {
+    if ((cat.hasOwnHome && cat.items.length === 1) || cat.id === 'archive') {
       return `<a class="nav__link" href="${cat.url}"${
         cat.url === current ? ' aria-current="page"' : ''}>
         ${icon(`i-${cat.icon || 'leaf'}`, 'nav__ico')}
@@ -122,7 +123,7 @@ function tocHtml(toc, L) {
 export function renderPage(ctx, doc) {
   const { S, menu, L } = ctx;
   const isHome = doc.url === '/';
-  const isMap = doc.kind === 'page' && doc.category?.id === 'maps';
+  const isMap = doc.kind === 'page' && doc.front?.category === 'maps';
   /* Какие адреса сборка действительно напишет: страницы и обзоры разделов. */
   const exists = u => u === '/' || ctx.docs.some(d => d.url === u) || (ctx.categoryMenus || menu).some(c => c.url === u);
   const title = isHome
@@ -149,7 +150,10 @@ ${(isHome || doc.url === '/mechanics/calendar/') && S.season?.calendar_url ? `<m
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${base}/img/og-image.jpg">
+<meta property="og:image" content="${base}/img/${ctx.industrial ? 'og-image.jpg' : 'ercyon-news.jpg'}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${ctx.industrial ? esc(S.site_title) : 'Эрцион — Вести Ваилны. Град-Пальяр в начале XX века.'}">
 <meta property="og:url" content="${base}${doc.url}">
 <meta property="og:site_name" content="${esc(S.site_title)}">
 <meta name="twitter:card" content="summary_large_image">
@@ -163,13 +167,14 @@ ${(isHome || doc.url === '/mechanics/calendar/') && S.season?.calendar_url ? `<m
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/mobile.css">
+${ctx.industrial ? '' : '<link rel="stylesheet" href="/css/newspaper.css">'}
 ${isMap ? '<link rel="stylesheet" href="/css/atlas.css">' : ''}
 </head>
 <body class="${isHome ? 'is-home' : ''}" data-cat="${doc.category?.id || ''}">
 ${SPRITE_SLOT}
 <a class="skip" href="#main">Перейти к содержанию</a>
 
-<header class="topbar">
+${ctx.industrial ? `<header class="topbar">
   <button class="topbar__btn" id="burger" aria-label="Открыть меню" aria-expanded="false" aria-controls="sidebar">
     ${icon('i-menu', 'ico ico--lg')}
   </button>
@@ -180,7 +185,7 @@ ${SPRITE_SLOT}
   <button class="topbar__btn" id="searchBtn" aria-label="${esc(L('nav.search_button', 'Поиск по сайту'))}">
     ${icon('i-search', 'ico ico--lg')}
   </button>
-</header>
+</header>` : newspaperHeader(ctx, doc)}
 
 <div class="shell">
 
@@ -190,7 +195,7 @@ ${SPRITE_SLOT}
         ${icon('i-close', 'ico ico--lg')}
       </button>
       <a class="sidebar__brand" href="/">
-        <img src="/img/logo-128.webp" width="60" height="60" alt="Герб проекта «${esc(S.site_title)}»">
+        <img src="/img/logo-128.webp" width="60" height="60" alt="">
         <span class="sidebar__name">${esc(S.site_title)}</span>
         <span class="sidebar__sub">${esc(S.site_subtitle || '')}</span>
       </a>
@@ -215,6 +220,7 @@ ${SPRITE_SLOT}
     <span class="vine vine--right" aria-hidden="true">${VINE}</span>
 
     ${isHome ? '' : crumbs(doc, L, exists)}
+    ${doc.category?.id === 'archive' && doc.url !== '/archive/' ? '<p class="past-issue">Архив прошлых сезонов · <a href="/season/">К сюжету Ваилны →</a></p>' : ''}
     ${readerTools(doc)}
     ${doc.body}
 
@@ -225,6 +231,7 @@ ${SPRITE_SLOT}
 
     <footer class="foot">
       <svg class="foot__rule" aria-hidden="true"><use href="#d-divider"/></svg>
+      ${!ctx.industrial && ctx.hasIndustrialEdition && isHome ? '<p><a href="xx/">Вольные Пределы · отдельная редакция XX века →</a></p>' : ''}
       <p class="foot__note">${esc(S.footer_note || '')}</p>
       <p class="foot__links">
         <a href="/">${esc(L('nav.foot_home', 'Главная'))}</a> ·

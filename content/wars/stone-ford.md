@@ -1,4 +1,5 @@
 ---
+archived: true
 title: Каменный спор
 slug: stone-ford
 order: 10

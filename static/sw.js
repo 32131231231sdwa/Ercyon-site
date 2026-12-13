@@ -7,8 +7,9 @@ const address = path => new URL(path.replace(/^\//, ''), ROOT).href;
 const READABLE = new Set(__READABLE_PATHS__);
 const relativePath = raw => '/' + new URL(raw).pathname.slice(ROOT.pathname.length);
 const CORE = ['/', '/rules/', '/mechanics/', '/offline/', '/library/', '/browse/', '/search/', '/404.html', '/search-index.json',
-  '/css/fonts.css', '/css/site.css', '/css/mobile.css', '/js/storage.js', '/js/app.js', '/js/companion.js', '/js/offline.js',
+  '/css/fonts.css', '/css/newspaper.css', '/img/ercyon-mark.webp', '/css/site.css', '/css/mobile.css', '/js/storage.js', '/js/app.js', '/js/companion.js', '/js/offline.js',
   '/img/logo-96.webp','/img/logo-128.webp','/img/paper.webp','/img/grain.webp',
+  '/fonts/cormorant-700-n-cyrillic.woff2','/fonts/cormorant-700-n-latin.woff2',
   '/fonts/cormorant-600-n-cyrillic.woff2','/fonts/cormorant-600-n-latin.woff2','/fonts/ptserif-400-n-cyrillic.woff2','/fonts/ptserif-400-n-latin.woff2'];
 const publicURL = raw => {
   const u = new URL(raw, ROOT);
@@ -50,7 +51,7 @@ self.addEventListener('message', event => {
       if(html.length>3000000)throw new Error('Страница слишком большая для сохранения');
       const metadata=html.match(/window\.__PAGE__ = (\{[^\n]*?\});/);
       let info={};if(metadata)info=JSON.parse(metadata[1]);
-      if(info.kind!=='page')throw new Error('Эту страницу нельзя сохранить');
+      if(!['page','country','news','war','treaty'].includes(info.kind))throw new Error('Эту страницу нельзя сохранить');
       const headers=new Headers(response.headers);headers.set('X-Ercyon-Title',encodeURIComponent(info.title || data.title || 'Страница'));headers.set('X-Ercyon-Saved',new Date().toISOString());headers.set('X-Ercyon-Updated',info.updated || '');headers.delete('Content-Encoding');headers.delete('Content-Length');
       await cache.put(u.href,new Response(html,{status:200,headers}));port.postMessage({ok:true});
     }catch(error){port.postMessage({ok:false,error:error.message || 'Не удалось сохранить страницу'});}

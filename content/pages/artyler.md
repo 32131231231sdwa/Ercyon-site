@@ -1,6 +1,7 @@
 ---
 title: VII. Артиллерия
 category: mechanics
+archived: true
 order: 7
 section_home: false
 slug: artyler

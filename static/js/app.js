@@ -37,7 +37,7 @@ window.ercionInit = () => {
 
   // ссылка в меню → закрываем ящик
   sidebar?.addEventListener('click', e => {
-    if (e.target.closest('a') && window.innerWidth < 992) setNav(false);
+    if (e.target.closest('a') && body.classList.contains('nav-open')) setNav(false);
   });
 
   // свайп влево по ящику закрывает его
@@ -131,7 +131,7 @@ window.ercionInit = () => {
         if (!s) { all = false; break; }
         score += s;
       }
-      if (all) out.push({ d, score });
+      if (all) out.push({ d, score: d.category === 'archive' && searchFilter === 'all' ? score / 4 : score });
     }
     return out.sort((a, b) => b.score - a.score).slice(0, 14).map(r => r.d);
   }

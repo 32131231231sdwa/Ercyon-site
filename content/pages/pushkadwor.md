@@ -1,6 +1,7 @@
 ---
 title: VIII. Пушечные Дворы
 category: mechanics
+archived: true
 order: 8
 section_home: false
 slug: pushkadwor

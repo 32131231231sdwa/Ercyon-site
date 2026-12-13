@@ -131,7 +131,7 @@ collections:
                 label: Адрес общего календаря
                 widget: string
                 required: false
-                hint: Публичный адрес /calendar у бота. Сайт показывает год и состояние из этого источника.
+                hint: Для Ваилны и Вольных Пределов укажите публичный адрес /calendar20 у бота.
               - name: calendar_command
                 label: Команда календаря в Telegram
                 widget: string
@@ -712,7 +712,7 @@ collections:
           label: Ресурс
           widget: string
       - name: magic
-        label: Школы Живицы
+        label: Особенности
         widget: string
         required: false
       - name: status

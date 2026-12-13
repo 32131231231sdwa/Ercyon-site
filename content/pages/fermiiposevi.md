@@ -1,6 +1,7 @@
 ---
 title: VI. Фермы и Посевы
 category: mechanics
+archived: true
 order: 6
 section_home: false
 slug: fermiiposevi

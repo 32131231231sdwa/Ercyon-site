@@ -361,7 +361,7 @@ function build() {
   const countries = countryFiles.map(({ abs, front, body }) => {
     const slug = front.slug || slugify(front.title);
     const { html, toc } = polish(renderMarkdown(body), COUNTRY_SECTIONS.map(s => s.id));
-    const sections = COUNTRY_SECTIONS.map(s => ({ level: 2, text: s.title, id: s.id }));
+    const sections = COUNTRY_SECTIONS.map(s => ({ level: 2, text: s.id === 'country-commanders' ? 'Командующие' : s.title, id: s.id }));
     return {
       kind: 'country', title: front.title, slug, url: `/countries/${slug}/`,
       category: catById.countries, order: Number(front.order ?? 100),
@@ -372,7 +372,7 @@ function build() {
   countries.forEach(push);
 
   /* — договоры — */
-  const treaties = treatyFiles.map(({ abs, front, body }) => {
+  const allTreaties = treatyFiles.map(({ abs, front, body }) => {
     const slug = front.slug || slugify(front.title);
     const { html, toc } = polish(renderMarkdown(body));
     return {
@@ -382,10 +382,11 @@ function build() {
       readingTime: readingTime(plainText(html)),
     };
   });
-  treaties.forEach(push);
+  allTreaties.forEach(push);
+  const treaties = allTreaties.filter(d => !d.front.archived);
 
   /* — войны и битвы — */
-  const wars = warFiles.map(({ abs, front, body }) => {
+  const allWars = warFiles.map(({ abs, front, body }) => {
     const slug = front.slug || slugify(front.title);
     const { html, toc } = polish(renderMarkdown(body));
     return {
@@ -395,10 +396,11 @@ function build() {
       readingTime: readingTime(plainText(html)),
     };
   }).sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title, 'ru'));
-  wars.forEach(push);
+  allWars.forEach(push);
+  const wars = allWars.filter(d => !d.front.archived);
 
   /* — новости — */
-  const news = newsFiles.map(({ file, abs, front, body }) => {
+  const allNews = newsFiles.map(({ file, abs, front, body }) => {
     const slug = front.slug || slugify(path.basename(file, '.md').replace(/^\d{4}-\d{2}-\d{2}-/, ''));
     const { html, toc } = polish(renderMarkdown(body));
     return {
@@ -410,7 +412,16 @@ function build() {
       readingTime: readingTime(plainText(html)),
     };
   }).sort((a, b) => b.date - a.date);
-  news.forEach(push);
+  allNews.forEach(push);
+  const news = allNews.filter(d => !d.front.archived);
+
+  // Архивные материалы сохраняют исходные адреса, типы и связи в атласе.
+  for (const doc of docs) {
+    if (doc.front.archived && catById.archive) {
+      doc.category = catById.archive;
+      doc.inMenu = true;
+    }
+  }
 
   /* — служебные разделы-каталоги — */
   const indexes = [
@@ -462,8 +473,9 @@ function build() {
   const atlasFile = path.join(CONTENT, 'atlas.yml');
   const atlas = fs.existsSync(atlasFile) ? JSON.parse(yaml.load(fs.readFileSync(atlasFile, 'utf8')).drawing) : {};
   const mapCountries = countries.map(({ slug, title, url, front }) => ({ slug, title, url, flag: front.flag, color: front.color }));
-  const maps = docs.filter(d => d.kind === 'page' && d.category?.id === 'maps').sort((a,b) => a.order - b.order).map(d => ({
+  const maps = docs.filter(d => d.kind === 'page' && d.front.category === 'maps').sort((a,b) => a.order - b.order).map(d => ({
     url: d.url, title: d.title, image: (d.html.match(/<img[^>]+src="([^"]+)"/) || [])[1] || '',
+    archived: !!d.front.archived,
     points: (Array.isArray(d.front.map_points) ? d.front.map_points : []).filter(p =>
       p && countries.some(c => c.slug === p.country) && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100)
       .map(p => ({ x:p.x, y:p.y, url:countries.find(c=>c.slug===p.country).url, title:countries.find(c=>c.slug===p.country).title })),
@@ -530,7 +542,7 @@ function build() {
       .map(d => ({
         u: d.url, t: d.title, c: d.category?.title || '', s: d.summary || '',
         h: (d.toc || []).map(x => x.text).join(' \u00b7 '),   // заголовки внутри страницы
-        x: documentSearchText(d, ctx.industrial),
+        x: documentSearchText(d, true),
         k: d.kind,
         category: d.category?.id || '', updated: new Date(d.updated).toISOString(),
       })),
@@ -588,7 +600,7 @@ function build() {
     if (fs.existsSync(src)) copyDir(src, path.join(DIST, dir));
   }
   const adminConfig = path.join(DIST, 'admin', 'config.yml');
-  if (ERA && fs.existsSync(adminConfig)) {
+  if (fs.existsSync(adminConfig)) {
     fs.writeFileSync(adminConfig, industrialAdminConfig(fs.readFileSync(adminConfig, 'utf8')), 'utf8');
   }
   // шпаргалка со значками — рисуется из того же спрайта, что и сайт
@@ -667,20 +679,23 @@ function build() {
 
 function industrialAdminConfig(source) {
   const config = yaml.load(source);
-  const prefix = location => location.replace(/^content\//, 'content/xx/');
+  const prefix = location => ERA ? location.replace(/^content\//, 'content/xx/') : location;
   for (const collection of config.collections) {
     if (collection.folder) collection.folder = prefix(collection.folder);
     for (const file of collection.files || []) file.file = prefix(file.file);
+    if (!ERA && ['pages', 'treaties', 'wars', 'news'].includes(collection.name)) {
+      collection.fields.push({ name: 'archived', label: 'В архиве прошлых сезонов', widget: 'boolean', required: false, default: false });
+    }
   }
   const countries = config.collections.find(c => c.name === 'countries');
   const field = (parent, name) => parent.fields.find(f => f.name === name);
   const commanders = field(countries, 'commanders');
   commanders.label = 'Командующие';
   commanders.label_singular = 'командующего';
-  commanders.hint = `Игровой навык равен уровню × ${INDUSTRIAL_COMMANDER_POINTS}.`;
+  commanders.hint = ERA ? `Игровой навык равен уровню × ${INDUSTRIAL_COMMANDER_POINTS}.` : 'Звание для досье. В сюжетном сезоне автоматического бонуса нет.';
   field(commanders, 'image_alt').hint = 'Если текст пуст, используется имя командующего.';
   field(commanders, 'level').options = INDUSTRIAL_COMMANDER_LEVELS.map((rank, level) => ({
-    label: `${level} — ${rank} (навык ${level * INDUSTRIAL_COMMANDER_POINTS})`, value: level,
+    label: ERA ? `${level} — ${rank} (навык ${level * INDUSTRIAL_COMMANDER_POINTS})` : rank, value: level,
   }));
   field(field(field(countries, 'army'), 'units'), 'type').options = [
     { label: 'Не указано', value: '' },

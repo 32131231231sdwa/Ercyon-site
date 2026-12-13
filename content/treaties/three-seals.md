@@ -1,4 +1,5 @@
 ---
+archived: true
 title: Грамота Трёх Печатей
 slug: three-seals
 date: 1598 год

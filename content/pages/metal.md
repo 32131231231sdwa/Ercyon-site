@@ -1,6 +1,7 @@
 ---
 title: Особая Химия
 category: mechanics
+archived: true
 order: 1
 section_home: false
 slug: metal

@@ -1,6 +1,6 @@
 import { esc } from '../build.mjs';
 
-export function calendarCard(settings = {}, detailed = false, industrial = false) {
+export function calendarCard(settings = {}, detailed = false) {
   const season = settings.season || {};
   if (!season.calendar_url) return '';
   const start = new Date(season.starts_at || '');
@@ -10,8 +10,8 @@ export function calendarCard(settings = {}, detailed = false, industrial = false
   return `<section class="calendar-card" data-calendar-root aria-label="Общий календарь мира">
     <div class="calendar-card__head"><h2>Календарь мира</h2><span class="pill pill--mid" data-calendar-state>${esc(season.state_label || 'Пауза')}</span></div>
     <p class="calendar-card__time"><strong data-calendar-year>${esc(season.year || '')}</strong><span data-calendar-countdown>${label ? 'Начало: ' + esc(label) : 'Точная дата доступна в календаре бота.'}</span></p>
-    ${industrial ? '<p class="calendar-card__source" data-calendar-quarter>I квартал</p>' : ''}
+    ${season.calendar_command === '/calendar20' ? '<p class="calendar-card__source" data-calendar-quarter>I квартал</p>' : ''}
     <p class="calendar-card__source" data-calendar-freshness>Текущее состояние доступно в <a href="https://t.me/ErcionGay">@ErcionGay</a> по команде ${esc(season.calendar_command || '/calendar')}.</p>
-    ${detailed ? '' : '<a class="calendar-card__link" href="/mechanics/calendar/">Месяцы и темп игры →</a>'}
+    ${detailed ? '' : '<a class="calendar-card__link" href="/mechanics/calendar/">Кварталы и темп игры →</a>'}
   </section>`;
 }

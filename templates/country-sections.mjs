@@ -30,7 +30,7 @@ export function countryNavigation(industrial = false) {
     `<a href="#${s.id}">${icon(`i-${s.icon}`, 'ico ico--sm')}<span>${s.title}</span></a>`).join('')}</nav>`;
 }
 
-export function countrySections(front, industrial = false) {
+export function countrySections(front, industrial = false, narrative = false) {
   const { commanders, army, units, equipment, stock, resources, total, partial } = countryData(front);
   const ranks = industrial ? INDUSTRIAL_COMMANDER_LEVELS : COMMANDER_LEVELS;
   const pointsPerLevel = industrial ? INDUSTRIAL_COMMANDER_POINTS : 10;
@@ -43,11 +43,11 @@ export function countrySections(front, industrial = false) {
       ${hasValue(c.title) ? `<p class="dossier-card__subtitle">${esc(c.title)}</p>` : ''}
       ${illustration(c)}
       <div class="commander-rank"><span>${level === null ? 'Уровень не указан' : `Уровень ${level} · ${ranks[level]}`}</span>
-      ${level !== null ? `<strong>Навык +${level * pointsPerLevel}</strong>` : ''}</div>
+      ${!narrative && level !== null ? `<strong>Навык +${level * pointsPerLevel}</strong>` : ''}</div>
       ${facts([['Специализация', c.specialty], ['Командует', c.assignment]])}${note(c.notes)}
     </article>`;
   }).join('');
-  const commanderHelp = `<details class="dossier-help"><summary>Уровни и тактический навык</summary>
+  const commanderHelp = narrative ? '' : `<details class="dossier-help"><summary>Уровни и тактический навык</summary>
     <p>${industrial ? 'В расчёт конфликта входит навык одного назначенного командующего.' : 'Тактический бросок: d100 + навык генерала.'} Навык равен уровню × ${pointsPerLevel}.</p>
     <ol start="0">${ranks.map((title, level) => `<li>${title} — навык ${level * pointsPerLevel}</li>`).join('')}</ol>
     <a href="/mechanics/war/">Правила ведения войн</a></details>`;

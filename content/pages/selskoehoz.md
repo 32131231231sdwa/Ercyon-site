@@ -1,6 +1,7 @@
 ---
 title: V. Сельское Хозяйство
 category: mechanics
+archived: true
 order: 5
 section_home: false
 slug: selskoehoz

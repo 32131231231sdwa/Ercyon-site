@@ -107,10 +107,10 @@ export function home(ctx, doc) {
 }
 
 export function page(ctx, d) {
-  if (d.category?.id === 'maps') return head(d.title, d.summary)
+  if (d.front?.category === 'maps') return head(d.title, d.summary)
     + mapViewer(ctx.maps || [], d.url) + prose(d.html);
   return head(d.title, d.summary)
-    + (d.url === '/mechanics/calendar/' ? calendarCard(ctx.S, true, ctx.industrial) : '')
+    + (d.url === '/mechanics/calendar/' ? calendarCard(ctx.S, true) : '')
     + prose(d.html);
 }
 
@@ -166,7 +166,7 @@ export function countriesIndex(ctx) {
 <div class="cfilter" id="cfilter">
   <div class="cfilter__search">
     ${icon('i-search', 'ico')}
-    <input type="search" id="cSearchInput" placeholder="Держава, правитель, воевода, ресурсы…" autocomplete="off" spellcheck="false" aria-label="Поиск по каталогу держав">
+    <input type="search" id="cSearchInput" placeholder="Держава, правитель, командующий, ресурсы…" autocomplete="off" spellcheck="false" aria-label="Поиск по каталогу держав">
   </div>
   <div class="cfilter__count" id="cFilterCount" aria-live="polite"></div>
 </div>`;
@@ -185,7 +185,7 @@ export function countriesIndex(ctx) {
       data-capital="${esc((f.capital || '').toLowerCase())}"
       data-status="${esc(f.status || 'active')}"
       data-resources="${esc(resTokens)}"
-      data-search="${esc(countrySearchText(f))}"
+      data-search="${esc(countrySearchText(f, true))}"
       data-pop="${popNum}"
       data-order="${c.order ?? 100}">
       ${heraldry(f, c.title, 'ccard__flag')}
@@ -247,14 +247,14 @@ export function country(ctx, d) {
   </div>
 </header>
 
-${countryNavigation(ctx.industrial)}
+${countryNavigation(true)}
 <section class="dossier-overview" data-country-panel="country-overview" aria-labelledby="country-overview">
 <h2 class="h-sec" id="country-overview">Обзор державы</h2>
 ${countryInfobox(f, d.title, rows)}
 
 <details class="country-history" open><summary>История и описание страны</summary>${prose(d.html)}</details>
 </section>
-${countrySections(f, ctx.industrial)}
+${countrySections(f, true, !ctx.industrial)}
 
 ${linked.length ? `<section class="related">
   <h2 class="h-sec">${esc(L('countries.treaties_title', 'Договоры державы'))}</h2>
@@ -524,18 +524,21 @@ export function warsIndex(ctx) {
 export function newsIndex(ctx) {
   const { news, L } = ctx;
   const title = L('news.index_title', 'Мировые новости');
-  if (!news.length) return head(title, L('news.empty', 'Новостей пока нет.'));
+  const press = ctx.docs?.some(d => d.url === '/news/press/' && d.category?.id === 'news')
+    ? '<a class="paper-link" href="/news/press/">Как выпустить газету →</a>' : '';
+  if (!news.length) return head(title, L('news.empty', 'Новостей пока нет.')) + press;
 
   const items = news.map(n => `
     <a class="nitem${n.newsKind === 'press' ? ' nitem--press' : ''}" href="${n.url}">
       <span class="nitem__top">
         <time datetime="${n.date.toISOString()}">${humanDate(n.date)}</time>
         <span class="nitem__author">${esc(n.author)}</span>
+        ${n.newsKind === 'press' ? `<span class="pill pill--mid">${esc(L('news.press_badge', 'Газета игроков'))}</span>` : ''}
       </span>
       <span class="nitem__title">${esc(n.title)}</span>
       <span class="nitem__sum">${esc(n.summary || '')}</span>
     </a>`).join('');
-  return head(title, L('news.index_note', '')) + `<div class="nlist">${items}</div>`;
+  return head(title, L('news.index_note', '')) + press + `<div class="nlist">${items}</div>`;
 }
 
 export function newsItem(ctx, d) {

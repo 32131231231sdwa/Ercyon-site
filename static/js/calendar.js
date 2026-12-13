@@ -39,7 +39,7 @@
       const untilQuarter = remaining - (4 - quarter) * quarterMs;
       document.querySelectorAll('[data-calendar-quarter]').forEach(el => {
         el.textContent = ['I', 'II', 'III', 'IV'][quarter - 1] + ' квартал' +
-          (running ? ' · до следующего ' + duration(untilQuarter) : '');
+          (running && !el.closest('.paper-date') ? ' · до следующего ' + duration(untilQuarter) : '');
       });
     }
   }
@@ -58,10 +58,11 @@
           data.remaining_ms > data.year_ms))) throw new Error('Invalid calendar');
       snapshot = data; observedAt = performance.now(); render();
       document.querySelectorAll('[data-calendar-freshness]').forEach(el => {
-        el.textContent = 'Сверено с общим календарём: ' + date(data.as_of) + '. Год длится ' + data.year_ms / 3600000 + ' часов.';
+        el.textContent = 'Сверено с общим календарём: ' + date(data.as_of) + '. Продолжительность года — ' + data.year_ms / 3600000 + ' ч.';
       });
     } catch {
       snapshot = null;
+      document.querySelectorAll('.paper-date [data-calendar-state]').forEach(el => { el.textContent = 'Нет связи'; });
       document.querySelectorAll('[data-calendar-countdown]').forEach(el => { el.textContent = 'Текущее состояние проверьте командой ' + (calendar.dataset.command || '/calendar') + ' в боте.'; });
       document.querySelectorAll('[data-calendar-freshness]').forEach(el => { el.textContent = 'Связь с общим календарём недоступна. Показанные год и состояние — последние известные данные.'; });
     } finally { inFlight = false; }

@@ -1,28 +1,28 @@
 site_title: ЭРЦИОН
-site_subtitle: Вики ролевого проекта
-motto: Мир, правила и справочники
-description: 'Вики ролевого проекта «Эрцион»: правила, игровые механики, справочники и карты мира.'
+site_subtitle: Газета ролевого проекта
+motto: Вести Ваилны
+description: '«Эрцион» — сюжетная ролевая игра о Ваилне начала XX века. Первая сцена, газеты игроков, досье государств и карты.'
 telegram_url: https://t.me/Ercyon
 telegram_label: Чат Эрциона
 site_url: https://32131231231sdwa.github.io/Ercyon-site
 season:
-  number: 1
-  title: '«Delta: Musket, Steel, Truth»'
-  cover: /img/uploads/8EC46228-EF7D-4414-AF1D-CBFFE5525EDC.jpeg
-  about: 'Продолжение «Delta: Musket, Steel, Truth». Короны, уделы и торговые пути в начале XVII века.'
-  year: 1601-й
-  mode: Открытый набор
+  title: Империя на пороге перемен
+  cover: /img/grad-palyar.webp
+  about: В Град-Пальяре император может отправить в отставку министра. А кто заставит трест уступить? Пока столица спорит о власти, на периферии требуют права решать свою судьбу.
+  year: 1901 год
+  mode: Сюжетный сезон
   state: pauza
-  state_label: Старт назначен
+  state_label: Пауза
   deadline: ''
-  note: 'Начало: 18 ноября 2026, 20:00 МСК. Анкеты и уточнения — в организационной теме.'
-  starts_at: '2026-11-18T20:00:00+03:00'
-  calendar_url: https://ercyon-bot.ercyon-telegram-bot.workers.dev/calendar
+  note: ''
+  starts_at: ''
+  calendar_url: https://ercyon-bot.ercyon-telegram-bot.workers.dev/calendar20
+  calendar_command: /calendar20
 categories:
   - id: season
-    title: Сезон
+    title: Сюжет
     icon: tower
-    intro: Об эпохе, её устоях и жизни.
+    intro: Ваилна в начале XX века, первые сцены и участники игры.
   - id: rules
     title: Правила
     icon: scroll
@@ -30,25 +30,25 @@ categories:
   - id: mechanics
     title: Механики
     icon: scales
-    intro: Основные понятия экспансии, торговли, войн и исследований.
+    intro: Играйте сцену свободно. Если исход спорный, выберите тему и позовите ведущего. Бросок нужен только по договорённости.
   - id: lore
-    title: Сеттинг и Лор
+    title: Общество
     icon: book
-    intro: Справочники по сеттингу и устройству мира.
+    intro: Сословия, движения и история Ваилны.
   - id: countries
     title: Государства
     icon: banner
-    intro: Анкета для вступления и досье новых государств.
+    intro: Как вступить в игру, найти досье и сверить договоры.
   - id: maps
-    title: Картография
+    title: Карты
     icon: map
-    intro: 'Как выглядит мир: границы, земли и то, что под ними.'
+    intro: Границы и досье государств на интерактивной карте Ваилны.
   - id: news
-    title: Новостные Свитки
+    title: Газета
     icon: quill
-    intro: Порядок выпуска газет и новые сообщения проекта.
+    intro: Хроника Ваилны и публикации игроков.
   - id: archive
     title: Архив
     icon: leaf
-    intro: ''
+    intro: Материалы прошлых сезонов. Их правила и события не действуют в Ваилне.
 footer_note: Эрцион — некоммерческий ролевой проект. Все составляющие и производные сюжета вымышлены.

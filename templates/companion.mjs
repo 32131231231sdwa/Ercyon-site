@@ -1,6 +1,7 @@
 import { esc, humanDate } from '../build.mjs';
 import { icon } from './layout.mjs';
 import { mediaImage, imageSource } from './media.mjs';
+import { frontPage } from './newspaper.mjs';
 import { calendarCard } from './calendar.mjs';
 
 export function searchFilters(ctx) {
@@ -37,25 +38,26 @@ export function readerTools(doc) {
 export function dashboard(ctx, doc) {
   const {S, menu, docs, countries, news} = ctx;
   const s = S.season || {};
-  const changed = docs.filter(d=>['page','country','war','treaty','news'].includes(d.kind))
+  const changed = docs.filter(d=>d.category?.id !== 'archive' && ['page','country','war','treaty','news'].includes(d.kind))
     .sort((a,b)=>new Date(b.updated)-new Date(a.updated)).slice(0,5);
-  return `<header class="dashboard-head"><img src="/img/logo-128.webp" width="64" height="64" alt=""><div><p class="eyebrow">${esc(S.site_subtitle || 'Вики ролевого проекта')}</p><h1>${esc(S.site_title)}</h1></div><a class="join-small" href="${esc(S.telegram_url)}" target="_blank" rel="noopener">Вступить ↗</a></header>
+  const opening = ctx.industrial ? `<header class="dashboard-head"><img src="/img/logo-128.webp" width="64" height="64" alt=""><div><p class="eyebrow">${esc(S.site_subtitle || 'Вики ролевого проекта')}</p><h1>${esc(S.site_title)}</h1></div><a class="join-small" href="${esc(S.telegram_url)}" target="_blank" rel="noopener">Вступить ↗</a></header>
   ${s.number || s.title || imageSource(s.cover) ? `<section class="season-brief${imageSource(s.cover) ? ' season-brief--illustrated' : ''}" aria-labelledby="season-name">${mediaImage(s.cover, { className: 'season-brief__cover', eager: true })}<div class="season-brief__content"><div class="season-brief__top"><span class="eyebrow">Сезон ${esc(s.number || '')}</span><span class="pill pill--mid" data-calendar-state>${esc(s.state_label || '')}</span></div>
     <h2 id="season-name">${esc(s.title || 'Хроника мира')}</h2><p><span data-calendar-year>${esc(s.year || '')}</span>${s.mode ? ` · ${esc(s.mode)}` : ''}</p>
     ${s.deadline ? `<p class="turn-deadline">Ход сдаётся до: <strong>${esc(s.deadline)}</strong></p>` : ''}
     ${s.note ? `<p>${esc(s.note)}</p>` : ''}
   </div></section>` : ''}
-  ${docs.some(d => d.url === '/season/launch/') ? `<nav class="season-links" aria-label="Сезоны и порядок игры"><a href="/season/launch/">${ctx.industrial ? 'Старт с 1901 года' : 'Запуск 1601 года'}</a><a href="/season/registry/">Заявки и страны</a><a href="/season/play/">Как сделать ход</a>${ctx.hasIndustrialEdition ? ctx.industrial ? '<a href="../">Сезон XVII века</a>' : '<a href="xx/">Сезон XX века</a>' : ''}</nav><p class="season-counts">Готовых владений: ${countries.filter(c => !['pending','fallen'].includes(c.front.status)).length} · Заявок на рассмотрении: ${countries.filter(c => c.front.status === 'pending').length}</p>` : ''}
-  ${calendarCard(S, false, ctx.industrial)}
+  ${docs.some(d => d.url === '/season/launch/') ? `<nav class="season-links" aria-label="Сезоны и порядок игры"><a href="/season/launch/">Старт с 1901 года</a><a href="/season/registry/">Заявки и страны</a><a href="/season/play/">Как сделать ход</a><a href="../">Ваилна · сюжетный сезон</a></nav><p class="season-counts">Готовых владений: ${countries.filter(c => !['pending','fallen'].includes(c.front.status)).length} · Заявок на рассмотрении: ${countries.filter(c => c.front.status === 'pending').length}</p>` : ''}
+  ${calendarCard(S)}` : frontPage(ctx, doc);
+  return `${opening}
   <section class="player-home" data-enhance hidden aria-label="Мой справочник">
     ${countries.length ? `<div class="player-card"><div class="section-label">Моя страна</div><label class="sr-only" for="myCountrySelect">Выберите свою страну</label><select id="myCountrySelect"><option value="">Выберите державу</option>${countries.map(c=>`<option value="${esc(c.url)}">${esc(c.title)}</option>`).join('')}</select><a class="btn btn--gold" id="myCountryLink" href="/countries/">Открыть досье</a></div>` : ''}
     <a class="continue-card" id="continueReading" href="/countries/" hidden><span class="section-label">Продолжить чтение</span><strong></strong><span class="continue-detail"></span><span aria-hidden="true">Продолжить →</span></a>
   </section>
   <section class="home-library" data-enhance hidden><div class="section-heading"><h2>Под рукой</h2><a href="/library/">Все сохранённые →</a></div><div id="homeFavorites" class="compact-list"><p class="muted">Отмечайте страницы звёздочкой — они появятся здесь.</p></div></section>
   <section class="home-changes"><div class="section-heading"><h2>Обновления хроники</h2></div><div class="compact-list">${changed.map(d=>`<a href="${d.url}" data-updated="${new Date(d.updated).toISOString()}"><span><strong>${esc(d.title)}</strong><small>${esc(d.category?.title || '')}</small></span><time datetime="${new Date(d.updated).toISOString()}">${humanDate(d.updated)}</time></a>`).join('')}</div></section>
-  ${news.length ? `<section class="home-news"><div class="section-heading"><h2>Последние вести</h2><a href="/news/">Все →</a></div><div class="compact-list">${news.slice(0,3).map(n=>`<a href="${n.url}"><span><strong>${esc(n.title)}</strong><small>${esc(n.summary)}</small></span></a>`).join('')}</div></section>` : ''}
-  <details class="home-about"><summary>О мире</summary>${doc.front?.intro_text ? `<p>${esc(doc.front.intro_text)}</p>` : ''}${s.about ? `<p>${esc(s.about)}</p>` : ''}${doc.html ? `<div class="prose">${doc.html}</div>` : ''}</details>
-  <section class="home-world" aria-labelledby="home-world-title"><div class="section-heading"><h2 id="home-world-title">Разделы мира</h2></div><nav class="quick-grid" aria-label="Разделы мира">${menu.map(c=>`<a href="${c.url}">${icon('i-'+c.icon)}<span>${esc(c.title)}</span></a>`).join('')}</nav></section>`;
+  ${ctx.industrial && news.length ? `<section class="home-news"><div class="section-heading"><h2>Последние вести</h2><a href="/news/">Все →</a></div><div class="compact-list">${news.slice(0,3).map(n=>`<a href="${n.url}"><span><strong>${esc(n.title)}</strong><small>${esc(n.summary)}</small></span></a>`).join('')}</div></section>` : ''}
+  ${ctx.industrial ? `<details class="home-about"><summary>О мире</summary>${doc.front?.intro_text ? `<p>${esc(doc.front.intro_text)}</p>` : ''}${s.about ? `<p>${esc(s.about)}</p>` : ''}${doc.html ? `<div class="prose">${doc.html}</div>` : ''}</details>
+  <section class="home-world" aria-labelledby="home-world-title"><div class="section-heading"><h2 id="home-world-title">Разделы мира</h2></div><nav class="quick-grid" aria-label="Разделы мира">${menu.map(c=>`<a href="${c.url}">${icon('i-'+c.icon)}<span>${esc(c.title)}</span></a>`).join('')}</nav></section>` : doc.html ? `<div class="reader-note">${doc.html}</div>` : ''}`;
 }
 
 export function libraryPage() {
@@ -68,7 +70,9 @@ export function libraryPage() {
 }
 
 export function mapViewer(maps, current) {
-  return `<div class="map-links">${maps.map(m=>`<a href="${m.url}"${m.url===current?' aria-current="page"':''}>${esc(m.title)}</a>`).join('')}</div>
+  const archived = maps.find(m => m.url === current)?.archived;
+  maps = maps.filter(m => m.archived === archived);
+  return `${maps.length > 1 ? `<div class="map-links">${maps.map(m=>`<a href="${m.url}"${m.url===current?' aria-current="page"':''}>${esc(m.title)}</a>`).join('')}</div>` : ''}
   <div class="atlas-actions"><button type="button" class="btn btn--gold map-open">Открыть атлас на весь экран</button>
     <a class="btn btn--ghost" href="/admin/atlas.html?map=${encodeURIComponent(current)}">Редактор карт</a></div>
   <dialog class="map-viewer" id="mapViewer" aria-label="Просмотр карты">

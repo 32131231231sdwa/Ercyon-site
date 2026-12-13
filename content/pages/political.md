@@ -1,6 +1,7 @@
 ---
 title: Политическая карта
 category: maps
+archived: true
 order: 10
 slug: political
 summary: Границы держав, города и пр.

@@ -1,6 +1,7 @@
 ---
 title: II. Набор Армии
 category: mechanics
+archived: true
 order: 2
 section_home: false
 slug: effective
