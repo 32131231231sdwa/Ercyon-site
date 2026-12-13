@@ -69,8 +69,55 @@ const mime = { '.html': 'text/html; charset=utf-8', '.yml': 'text/yaml; charset=
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') console.error('CMS:', message.text().slice(0, 400)); });
     const base = `http://127.0.0.1:${server.address().port}${prefix}`;
-    await page.goto(base + '/admin/', { waitUntil: 'load' });
+    await page.goto(base + '/maps/fabiltaria/');
+    const label = page.locator('.atlas-preview svg text');
+    await label.waitFor();
+    await page.locator('.map-open').click();
+    await page.locator('#mapShapes polygon').waitFor();
+    assert.equal(await page.locator('#mapLegend a').first().getAttribute('href'), prefix+'/countries/fabiltaria/');
+    await page.locator('#mapZoomIn').click();
+    await page.locator('#mapViewer [data-close-dialog]').click();
+    await page.locator('.atlas-actions a').click();
+    await page.locator('#drawing polygon').waitFor();
+    await page.locator('[data-mode="area"]').click();
+    const box = await page.locator('#sheet').boundingBox();
+    for (const [x,y] of [[.23,.4],[.37,.7],[.2,.75]]) await page.mouse.click(box.x+box.width*x,box.y+box.height*y);
+    await page.locator('#finish').click();
+    await page.locator('#country').selectOption('fabiltaria');
+    await page.locator('#label').fill('Тестовый полигон');
+    await page.locator('#dashed').check();
+    await page.reload();
+    await page.locator('#drawing text').filter({hasText:'Тестовый полигон'}).waitFor();
+    await page.locator('#apply').click();
     await page.getByRole('button', { name: /локальным репозиторием/i }).click();
+    const editor = page.frameLocator('iframe[title="Редактор карт"]');
+    await editor.locator('#drawing polygon').first().waitFor();
+    assert.equal(await editor.locator('#drawing polygon').count(), 2);
+    await editor.locator('#apply').click();
+    await page.getByRole('button', {name:'Сохранить',exact:true}).click();
+    const readAtlas = () => page.evaluate(async () => {
+      const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('content');
+      return (await (await dir.getFileHandle('atlas.yml')).getFile()).text();
+    });
+    let savedAtlas;
+    for (let attempt = 0; attempt < 80; attempt++) {
+      try { savedAtlas = await readAtlas(); } catch (error) {
+        if (!/NotFoundError|NotReadableError/.test(error.message)) throw error;
+      }
+      if (savedAtlas?.includes('Тестовый полигон')) break;
+      await page.waitForTimeout(100);
+    }
+    const drawn = JSON.parse(yaml.load(savedAtlas).drawing)['/maps/fabiltaria/'].features;
+    assert.equal(drawn.length, 2);
+    assert.equal(drawn[1].country, 'fabiltaria');
+    assert.equal(drawn[1].points.length, 3);
+    assert.equal(drawn[1].dashed, true);
+    await page.evaluate(() => localStorage.removeItem('ercyon:' + location.pathname.split('/admin/')[0] + ':atlas:/maps/fabiltaria/'));
+    await page.goto(base + '/admin/?atlas=%2Fmaps%2Ffabiltaria%2F#/collections/atlas/entries/borders');
+    await editor.locator('#drawing text').filter({hasText:'Тестовый полигон'}).waitFor();
+    await editor.locator('#close').click();
+    console.log('PASS карта открывается, черновик восстановлен, CMS сохранила полигон');
+    await page.goto(base + '/admin/');
     await page.getByText('Страницы', { exact: true }).first().click();
     const openPage = async () => {
       await page.getByText(/Исследования/).first().dblclick();
@@ -150,10 +197,11 @@ const mime = { '.html': 'text/html; charset=utf-8', '.yml': 'text/yaml; charset=
     };
     await openSettings();
     const menu = field('categories');
+    const categoryCount = yaml.load(fixtures.find(([rel]) => rel === 'content/settings.yml')[1]).categories.length;
     try {
       await menu.getByRole('button', { name: /Добавить/i }).last().click();
-      await field('categories.7.id').locator('input').fill('custom-guide');
-      await field('categories.7.title').locator('input').fill('Проверочный раздел');
+      await field('categories.' + categoryCount + '.id').locator('input').fill('custom-guide');
+      await field('categories.' + categoryCount + '.title').locator('input').fill('Проверочный раздел');
     } catch (error) {
       console.error('Menu buttons:', await menu.getByRole('button').evaluateAll(items=>items.map(e=>({text:e.textContent,label:e.getAttribute('aria-label'),controls:e.getAttribute('aria-controls')}))));
       console.error('Menu fields:', await page.locator('[data-key-path^="categories"]').evaluateAll(items=>items.map(e=>({key:e.dataset.keyPath,text:e.textContent.slice(0,180)}))));
@@ -174,7 +222,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.yml': 'text/yaml; charset=
     }
     assert.ok(savedSettings?.categories.some(c=>c.id==='custom-guide' && c.title==='Проверочный раздел'), 'Новый раздел сохраняется в settings.yml');
     await page.reload();await openSettings();
-    assert.match(await field('categories').innerText(), /8\s*Разделы меню/);
+    assert.match(await field('categories').innerText(), new RegExp((categoryCount + 1) + '\\s*Разделы меню'));
     const reopened = yaml.load(await readSettings());
     assert.ok(reopened.categories.some(c=>c.id==='custom-guide' && c.title==='Проверочный раздел'));
     assert.deepEqual(errors, []);

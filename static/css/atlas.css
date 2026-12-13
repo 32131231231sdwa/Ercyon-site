@@ -1,0 +1,11 @@
+.atlas-actions {display:flex;align-items:stretch;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.atlas-actions .map-open {width:auto;flex:1 1 15rem;margin:0}
+.atlas-actions a {flex:1 1 auto}
+.atlas-preview {position:relative;isolation:isolate}
+.atlas-preview .fig__link img {display:block}
+.atlas-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden;user-select:none}
+.atlas-overlay a {pointer-events:visiblePainted;cursor:pointer;text-decoration:none}
+.atlas-overlay a:is(:hover,:focus-visible) polygon {fill-opacity:.65}
+.atlas-overlay a:is(:hover,:focus-visible) text {fill:#88441e}
+.map-legend img {width:2rem;height:1.5rem;object-fit:contain}
+@media print {.atlas-actions{display:none}}

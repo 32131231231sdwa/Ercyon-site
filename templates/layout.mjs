@@ -122,6 +122,7 @@ function tocHtml(toc, L) {
 export function renderPage(ctx, doc) {
   const { S, menu, L } = ctx;
   const isHome = doc.url === '/';
+  const isMap = doc.kind === 'page' && doc.category?.id === 'maps';
   /* Какие адреса сборка действительно напишет: страницы и обзоры разделов. */
   const exists = u => u === '/' || ctx.docs.some(d => d.url === u) || (ctx.categoryMenus || menu).some(c => c.url === u);
   const title = isHome
@@ -162,6 +163,7 @@ ${(isHome || doc.url === '/mechanics/calendar/') && S.season?.calendar_url ? `<m
 <link rel="stylesheet" href="/css/fonts.css">
 <link rel="stylesheet" href="/css/site.css">
 <link rel="stylesheet" href="/css/mobile.css">
+${isMap ? '<link rel="stylesheet" href="/css/atlas.css">' : ''}
 </head>
 <body class="${isHome ? 'is-home' : ''}" data-cat="${doc.category?.id || ''}">
 ${SPRITE_SLOT}
@@ -257,12 +259,13 @@ ${mobileDock(doc)}
 </div>
 
 <script>window.__BASE__ = ${JSON.stringify(BASE)}; window.__L = ${JSON.stringify(jsLabels)};</script>
-<script>window.__PAGE__ = ${JSON.stringify({url:doc.url,title:doc.title,kind:doc.kind,updated:doc.updated}).replace(/</g,'\\u003c')}; window.__MAPS__ = ${JSON.stringify(ctx.maps || []).replace(/</g,'\\u003c')};</script>
+<script>window.__PAGE__ = ${JSON.stringify({url:doc.url,title:doc.title,kind:doc.kind,updated:doc.updated}).replace(/</g,'\\u003c')};</script>
 <script src="/js/storage.js" defer></script>
 <script src="/js/app.js" defer></script>
 <script src="/js/companion.js" defer></script>
 ${(isHome || doc.url === '/mechanics/calendar/') && S.season?.calendar_url ? '<script src="/js/calendar.js" defer></script>' : ''}
-${doc.category?.id === 'maps' ? '<script src="/js/maps.js" defer></script>' : ''}
+${isMap ? `<script>window.__MAPS__ = ${JSON.stringify({ maps: ctx.maps, layers: ctx.atlas, countries: ctx.mapCountries }).replace(/</g,'\\u003c')};</script>
+<script src="/js/atlas.js" defer></script><script src="/js/maps.js" defer></script>` : ''}
 <script src="/js/offline.js" defer></script>
 </body>
 </html>`;

@@ -459,13 +459,16 @@ function build() {
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST, { recursive: true });
 
-  const maps = docs.filter(d => d.kind === 'page' && d.category?.id === 'maps').map(d => ({
+  const atlasFile = path.join(CONTENT, 'atlas.yml');
+  const atlas = fs.existsSync(atlasFile) ? JSON.parse(yaml.load(fs.readFileSync(atlasFile, 'utf8')).drawing) : {};
+  const mapCountries = countries.map(({ slug, title, url, front }) => ({ slug, title, url, flag: front.flag, color: front.color }));
+  const maps = docs.filter(d => d.kind === 'page' && d.category?.id === 'maps').sort((a,b) => a.order - b.order).map(d => ({
     url: d.url, title: d.title, image: (d.html.match(/<img[^>]+src="([^"]+)"/) || [])[1] || '',
     points: (Array.isArray(d.front.map_points) ? d.front.map_points : []).filter(p =>
       p && countries.some(c => c.slug === p.country) && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100)
       .map(p => ({ x:p.x, y:p.y, url:countries.find(c=>c.slug===p.country).url, title:countries.find(c=>c.slug===p.country).title })),
   }));
-  const ctx = { S, menu, categoryMenus, docs, countries, treaties, wars, news, maps,
+  const ctx = { S, menu, categoryMenus, docs, countries, treaties, wars, news, maps, atlas, mapCountries,
     buildTime: BUILD_TIME, L, industrial: ERA === 'xx', hasIndustrialEdition };
   const write = (urlPath, html) => {
     const out = urlPath === '/'
@@ -590,6 +593,7 @@ function build() {
   }
   // шпаргалка со значками — рисуется из того же спрайта, что и сайт
   fs.mkdirSync(path.join(DIST, 'admin'), { recursive: true });
+  fs.writeFileSync(path.join(DIST, 'admin', 'atlas.json'), JSON.stringify({ maps, countries: mapCountries, base: BASE, layers: atlas }));
   fs.writeFileSync(path.join(DIST, 'admin', 'icons.html'), iconsPage(S.site_title), 'utf8');
   // сырой контент кладём рядом — пригодится для предпросмотра и резервной копии
   copyDir(CONTENT, path.join(DIST, 'content'), ERA ? '' : 'xx');

@@ -531,6 +531,19 @@ collections:
             label: Текст внизу главной
             widget: markdown
             required: false
+  - name: atlas
+    label: Редактор карт
+    editor:
+      preview: false
+    files:
+      - name: borders
+        label: Границы и подписи
+        file: content/atlas.yml
+        fields:
+          - name: drawing
+            label: Векторные карты
+            widget: atlas
+            hint: Примените правки в редакторе карты, затем нажмите «Сохранить» в панели для публикации.
   - name: pages
     label: Страницы
     label_singular: страницу

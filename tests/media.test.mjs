@@ -76,7 +76,10 @@ test('главная показывает текущие настройки се
 
 test('CMS сохраняет редакторы всех разделов для новых материалов', () => {
   const config = yaml.load(fs.readFileSync(new URL('../admin/config.yml', import.meta.url), 'utf8'));
-  assert.deepEqual(config.collections.map(c => c.name).sort(), ['settings', 'pages', 'countries', 'treaties', 'wars', 'news'].sort());
+  assert.deepEqual(config.collections.map(c => c.name).sort(), ['settings', 'atlas', 'pages', 'countries', 'treaties', 'wars', 'news'].sort());
+  const [atlas] = config.collections.find(c => c.name === 'atlas').files;
+  assert.equal(atlas.file, 'content/atlas.yml');
+  assert.equal(atlas.fields[0].widget, 'atlas');
   const settings = config.collections.find(c => c.name === 'settings');
   assert.ok(settings.files.every(f => ['site', 'labels', 'home'].includes(f.name)));
   assert.equal(settings.files.find(f => f.name === 'site').fields.find(f => f.name === 'season').required, false);

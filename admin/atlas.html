@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#102d25">
+  <title>Редактор карт — Эрцион</title>
+  <link rel="icon" href="/img/favicon-32.png">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/admin/atlas.css">
+  <script defer src="/js/atlas.js"></script>
+  <script defer src="/admin/atlas-editor.js"></script>
+</head>
+<body>
+  <header>
+    <img src="/img/logo-96.webp" alt="" width="40" height="40">
+    <h1>Редактор карт</h1>
+    <select id="maps" aria-label="Карта"></select>
+    <button id="apply" class="gold" disabled>В панель<span> для публикации</span></button>
+    <button id="close" aria-label="Закрыть редактор" title="Закрыть редактор">×</button>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Холст">
+      <nav aria-label="Инструменты">
+        <button data-mode="select" aria-pressed="true">Правка</button>
+        <button data-mode="area">Территория</button>
+        <button data-mode="line">Граница</button>
+        <button data-mode="pin">Метка</button>
+        <button data-mode="pan">Обзор</button>
+        <button id="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>↶</button>
+        <button id="redo" title="Повторить (Ctrl+Y)" aria-label="Повторить" disabled>↷</button>
+      </nav>
+      <div id="stage" tabindex="0" aria-label="Карта. Колесо для масштаба, перетаскивание для перемещения.">
+        <div id="sheet" hidden><img id="paper" alt="" draggable="false"><svg id="drawing" aria-label="Векторный слой"></svg></div>
+        <div class="zoom">
+          <button id="out" aria-label="Уменьшить">−</button><button id="fit" title="Карта целиком">100%</button><button id="in" aria-label="Увеличить">+</button>
+        </div>
+        <button id="panel" aria-expanded="false" aria-controls="inspector">Свойства</button>
+      </div>
+      <div class="guide"><span id="hint" role="status">Загружаем карты…</span><button id="finish" class="gold" hidden>Готово</button><button id="cancel" hidden>Отмена</button></div>
+    </section>
+    <aside id="inspector">
+      <button id="collapse">К карте ↑</button>
+      <h2>Объекты <span id="count"></span></h2>
+      <select id="objects" aria-label="Объекты на карте"></select>
+      <p id="intro">Выберите инструмент и расставьте точки. Для островов создайте несколько территорий и выберите одно досье.</p>
+      <fieldset id="properties" hidden>
+        <label>Досье страны<select id="country"></select></label>
+        <label>Название<input id="label" maxlength="100" placeholder="Из досье"></label>
+        <div class="pair"><label>Цвет<input id="color" type="color"></label><label id="fill">Заливка <output id="percent"></output><input id="opacity" type="range" min="0" max="100"></label></div>
+        <label class="check"><input id="dashed" type="checkbox">Спорная граница</label>
+        <label class="check"><input id="hideLabel" type="checkbox">Скрыть подпись и флаг</label>
+        <label class="check"><input id="hideFlag" type="checkbox">Скрыть флаг</label>
+        <details><summary>Свои ссылки и флаг</summary>
+          <label>Ссылка<input id="link" placeholder="Из досье или https://…" maxlength="1024"></label>
+          <label>Адрес флага<input id="flag" placeholder="Из досье или /img/uploads/…" maxlength="1024"></label>
+          <p>Адреса начинаются с https:// или с / для страниц и картинок этого раздела.</p>
+        </details>
+        <button id="removePoint" disabled>Убрать точку</button>
+        <button id="remove" class="danger">Удалить объект</button>
+      </fieldset>
+      <div class="files">
+        <h2>Черновик</h2>
+        <p id="status" role="status">Правки хранятся в этом браузере.</p>
+        <button id="restore" hidden>Открыть прежний черновик</button>
+        <button id="reset" hidden>Вернуть исходную карту</button>
+        <div class="pair"><button id="export">Скачать</button><button id="import">Загрузить</button></div>
+        <button id="svgFile">Скачать слой SVG</button>
+        <input hidden type="file" id="file" accept="application/json,.json">
+      </div>
+    </aside>
+  </main>
+</body>
+</html>
