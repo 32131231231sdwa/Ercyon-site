@@ -4,6 +4,13 @@ import { repairPageLinks } from '../lib/page-links.mjs';
 
 const page = (slug, url, html = '') => ({ kind: 'page', slug, url, html });
 
+test('снятое с публикации досье остаётся текстом, действующие ссылки и форматирование сохраняются', () => {
+  const source = page('story', '/news/story/', '<a href="/countries/old/#army"><b>Архив</b></a> <a href="/countries/new/">Новая</a> <a href="/countries/join/">Вступить</a> <a href="https://other.test/countries/old/">Снаружи</a>');
+  const country = { kind: 'country', slug: 'new', url: '/countries/new/' };
+  repairPageLinks([source, country, page('join', '/countries/join/')]);
+  assert.equal(source.html, '<b>Архив</b> <a href="/countries/new/">Новая</a> <a href="/countries/join/">Вступить</a> <a href="https://other.test/countries/old/">Снаружи</a>');
+});
+
 test('перенесённые ссылки сохраняют запрос и якорь, старый адрес получает переадресацию', () => {
   const target = page('nominations', '/archive/nominations/');
   const source = page('finale', '/archive/finale/', '<a class="link" href="/season/nominations/?a=1&amp;b=2#vote">Награды</a>');
