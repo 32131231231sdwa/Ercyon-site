@@ -9,7 +9,7 @@ founded: 2 июля 1888
 population: ~4.200.000
 flag: /img/uploads/Без названия145_20261214214743.png
 coat_of_arms: /img/uploads/Без названия144_20261214213647.png
-map: /img/uploads/IMG_3114.jpeg
+map: ''
 map_caption: ''
 flag_description: ''
 resources:
