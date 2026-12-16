@@ -7,7 +7,7 @@ government: Княжество (дуалистическая монархия с
 capital: Альбург
 founded: ~1832
 population: ~12.000.000
-flag: /img/uploads/IMG_3136.png
+flag: /img/uploads/IMG_3139.png
 coat_of_arms: /img/uploads/Photoroom_20261216_224355.png
 map: ''
 map_caption: ''
