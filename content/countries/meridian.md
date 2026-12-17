@@ -5,7 +5,7 @@ order: 3
 ruler: Князе Генрий фан Штульсе
 government: Княжество (дуалистическая монархия с сословным представительством)
 capital: Альбург
-founded: ~1832
+founded: ~1776
 population: ~12.000.000
 flag: /img/uploads/IMG_3145.png
 coat_of_arms: /img/uploads/Photoroom_20261216_224355.png
